@@ -5,6 +5,7 @@ from app.triage import Triage
 import hashlib
 import io
 import speech_recognition as sr
+from gtts import gTTS
 
 st.set_page_config(
     page_title="Healthcare Triage Assistant",
@@ -22,6 +23,12 @@ if "conversation" not in st.session_state:
     st.session_state.result = None
     st.session_state.last_audio_hash = None
 
+if "tts_question" not in st.session_state:
+    st.session_state.tts_question = None
+
+if "tts_audio" not in st.session_state:
+    st.session_state.tts_audio = None
+
 conversation = st.session_state.conversation
 
 # Display conversation history
@@ -33,8 +40,43 @@ question = st.session_state.question
 
 # Collect patient responses
 if st.session_state.result is None and question["field"] is not None:
+    # Generate speech only when the question changes
+    if st.session_state.tts_question != question["question"]:
+
+        try:
+            tts = gTTS(
+                text=question["question"],
+                lang="en"
+            )
+
+            audio_buffer = io.BytesIO()
+            tts.write_to_fp(audio_buffer)
+
+            st.session_state.tts_audio = audio_buffer.getvalue()
+            st.session_state.tts_question = question["question"]
+
+        except Exception as error:
+            st.warning(f"Speech generation unavailable: {error}")
+            st.session_state.tts_audio = None
+
+    # Display generated speech
+    if st.session_state.tts_audio:
+        if st.session_state.tts_audio:
+            # st.success("TTS audio generated successfully.")
+
+            # st.write("Audio size:", len(st.session_state.tts_audio), "bytes")
+
+            st.audio(
+                st.session_state.tts_audio,
+                format="audio/mpeg"
+            )
+    else:
+        st.warning("No TTS audio was generated.")
     text_answer = st.chat_input("Type your answer...")
-    audio_file = st.audio_input("Or record your answer")
+    audio_file = st.audio_input(
+        "Or record your answer",
+        key=f"audio_{question['field']}"
+    )
 
     answer = text_answer
 
