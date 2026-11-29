@@ -17,8 +17,10 @@ def main():
         print("\nAssistant:", question["question"])
         answer = input("Patient: ").strip()
 
-        if not answer:
-            print("Please provide an answer.")
+        if not conversation.question_engine.validate_answer(
+            question["field"], answer
+        ):
+            print("Please provide a valid answer.")
             continue
 
         question = conversation.process_response(

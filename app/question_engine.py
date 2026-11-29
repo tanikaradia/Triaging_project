@@ -14,18 +14,13 @@ class QuestionEngine:
 
         for field, question in self.QUESTIONS.items():
 
-            value = getattr(profile, field)
-
-            if not value:
+            if field not in profile.answered_fields:
                 return {
                     "field": field,
                     "question": question
                 }
 
-        return {
-            "field": None,
-            "question": None
-        }
+        return {"field": None, "question": None}
 
     def update_answer(self, profile, field, answer):
 
@@ -35,8 +30,57 @@ class QuestionEngine:
         if not answer or not answer.strip():
             raise ValueError("Answer cannot be empty.")
 
-        if field in ["associated_symptoms", "medical_history",
-                     "medications", "allergies"]:
-            profile.update(field, [answer.strip()])
+        answer = answer.strip()
+
+        negative_answers = {
+            "no", "nope", "none", "nothing",
+            "na", "n/a", "not applicable"
+        }
+
+        if field in [
+            "associated_symptoms",
+            "medical_history",
+            "medications",
+            "allergies"
+        ]:
+            value = (
+                []
+                if answer.lower() in negative_answers
+                else [answer]
+            )
         else:
-            profile.update(field, answer.strip())
+            value = answer
+
+        profile.update(field, value)
+
+        if field not in profile.answered_fields:
+            profile.answered_fields.append(field)
+
+    def validate_answer(self, field, answer):
+
+        answer = answer.strip()
+
+        if len(answer) < 2:
+            return False
+
+        if not any(char.isalpha() for char in answer):
+            return False
+
+        if field == "duration":
+            import re
+
+            return bool(
+                re.search(
+                    r"\d+\s*(day|days|week|weeks|month|months|year|years|hour|hours)",
+                    answer.lower()
+                )
+                or any(
+                    word in answer.lower()
+                    for word in ["yesterday", "today", "since morning"]
+                )
+            )
+
+        if answer.lower() in {"r", "f", "ok", "hmm", "idk"}:
+            return False
+
+        return True

@@ -17,6 +17,7 @@ class PatientProfile:
     red_flag_answers: Dict[str, Optional[str]] = field(default_factory=dict)
 
     missing_information: List[str] = field(default_factory=list)
+    answered_fields: List[str] = field(default_factory=list)
 
     def update(self, field_name: str, value: Any):
         if hasattr(self, field_name):

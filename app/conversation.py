@@ -20,9 +20,9 @@ class Conversation:
             self.profile, field, answer
         )
 
-        symptoms = self.symptom_extractor.extract(answer)
+        if field == "associated_symptoms":
+            symptoms = self.symptom_extractor.extract(answer)
 
-        if symptoms:
             self.profile.associated_symptoms = list(
                 dict.fromkeys(
                     self.profile.associated_symptoms + symptoms

@@ -5,27 +5,45 @@ class Triage:
         "fever": "General Medicine",
         "cough": "General Medicine",
         "cold": "General Medicine",
+        "sneezing": "General Medicine",
+        "nausea": "General Medicine",
+        "vomiting": "General Medicine",
         "headache": "General Medicine",
         "weakness": "General Medicine",
         "chest pain": "Emergency Department",
         "breathlessness": "Emergency Department",
         "abdominal pain": "General Medicine",
-        "stomach pain": "General Medicine",
+        "body pain": "General Medicine",
+        "dizziness": "General Medicine",
         "joint pain": "Orthopedics",
         "back pain": "Orthopedics",
-        "itching": "Dermatology"
+        "itching": "Dermatology",
+        "sore throat": "General Medicine"
     }
 
     def assess(self, profile):
 
-        complaint = (profile.get("primary_complaint") or "").lower()
+        symptoms = [
+            (profile.get("primary_complaint") or "").lower()
+        ]
 
-        department = "Needs Manual Clinical Review"
+        symptoms += [
+            str(s).lower()
+            for s in profile.get("associated_symptoms", [])
+        ]
 
-        for symptom, dept in self.DEPARTMENT_MAP.items():
-            if symptom in complaint:
-                department = dept
-                break
+        departments = []
+
+        for symptom in symptoms:
+            for keyword, department in self.DEPARTMENT_MAP.items():
+                if keyword in symptom and department not in departments:
+                    departments.append(department)
+
+        department = (
+            departments[0]
+            if len(departments) == 1
+            else "Needs Manual Clinical Review"
+        )
 
         red_flags = profile.get("red_flag_answers", {})
         emergency_reported = any(
@@ -33,10 +51,11 @@ class Triage:
             for answer in red_flags.values()
         )
 
-        if emergency_reported:
-            urgency = "Emergency escalation - immediate medical attention"
-        else:
-            urgency = "Not assessed - clinician review required"
+        urgency = (
+            "Emergency escalation - immediate medical attention"
+            if emergency_reported
+            else "Not assessed - clinician review required"
+        )
 
         return {
             "suggested_department": department,
