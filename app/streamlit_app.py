@@ -2,6 +2,9 @@ import json
 import streamlit as st
 from app.conversation import Conversation
 from app.triage import Triage
+import hashlib
+import io
+import speech_recognition as sr
 
 st.set_page_config(
     page_title="Healthcare Triage Assistant",
@@ -17,6 +20,7 @@ if "conversation" not in st.session_state:
     st.session_state.question = st.session_state.conversation.start()
     st.session_state.messages = []
     st.session_state.result = None
+    st.session_state.last_audio_hash = None
 
 conversation = st.session_state.conversation
 
@@ -29,7 +33,37 @@ question = st.session_state.question
 
 # Collect patient responses
 if st.session_state.result is None and question["field"] is not None:
-    answer = st.chat_input("Type your answer...")
+    text_answer = st.chat_input("Type your answer...")
+    audio_file = st.audio_input("Or record your answer")
+
+    answer = text_answer
+
+    # Convert voice to text
+    if not answer and audio_file is not None:
+
+        audio_bytes = audio_file.getvalue()
+        audio_hash = hashlib.sha256(audio_bytes).hexdigest()
+
+        if audio_hash != st.session_state.last_audio_hash:
+
+            recognizer = sr.Recognizer()
+
+            try:
+                with sr.AudioFile(io.BytesIO(audio_bytes)) as source:
+                    audio = recognizer.record(source)
+
+                answer = recognizer.recognize_google(audio)
+
+                st.session_state.last_audio_hash = audio_hash
+
+            except sr.UnknownValueError:
+                st.warning("Sorry, I could not understand the audio. Please try again.")
+
+            except sr.RequestError:
+                st.error("Speech recognition service is unavailable. Check your internet connection.")
+
+            except Exception as error:
+                st.error(f"Audio processing error: {error}")
 
     if answer:
         if question["type"] == "safety":
