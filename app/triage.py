@@ -1,3 +1,4 @@
+from app.safety_screening import SafetyScreening
 
 class Triage:
 
@@ -50,15 +51,26 @@ class Triage:
             str(answer).strip().lower() in ["yes", "true"]
             for answer in red_flags.values()
         )
+        if emergency_reported:
+            department = "Emergency Department"
 
-        urgency = (
-            "Emergency escalation - immediate medical attention"
-            if emergency_reported
-            else "Not assessed - clinician review required"
+        safety = SafetyScreening()
+        safety_status = safety.assess(
+            type("Profile", (), {
+                "red_flag_answers": red_flags
+            })()
         )
+
+        if safety_status == "EMERGENCY_ESCALATION":
+            urgency = "Emergency escalation - immediate medical attention"
+        elif safety_status == "SCREENING_INCOMPLETE":
+            urgency = "Not assessed - safety screening incomplete"
+        else:
+            urgency = "No listed red flags reported - clinician review required"
 
         return {
             "suggested_department": department,
             "urgency": urgency,
+            "safety_status": safety_status,
             "clinical_review_required": True
         }

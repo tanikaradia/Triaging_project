@@ -17,14 +17,21 @@ def main():
         print("\nAssistant:", question["question"])
         answer = input("Patient: ").strip()
 
-        if not conversation.question_engine.validate_answer(
+        if question["type"] == "safety":
+            if answer.lower() not in ["yes", "no"]:
+                print("Please answer yes or no.")
+                continue
+
+        elif not conversation.question_engine.validate_answer(
             question["field"], answer
         ):
             print("Please provide a valid answer.")
             continue
 
         question = conversation.process_response(
-            question["field"], answer
+            question["field"],
+            answer,
+            question["type"]
         )
 
     profile = conversation.get_profile()
