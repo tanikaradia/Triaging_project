@@ -56,11 +56,7 @@ class Conversation:
                 symptoms = self.symptom_extractor.extract(answer)
 
                 if symptoms:
-                    self.profile.associated_symptoms = list(
-                        dict.fromkeys(
-                            self.profile.associated_symptoms + symptoms
-                        )
-                    )
+                    self.profile.associated_symptoms = symptoms
                 elif answer.lower() not in {"no", "na", "none", "n/a"}:
                     self.profile.associated_symptoms.append(answer.strip())
 

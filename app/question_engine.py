@@ -2,12 +2,23 @@
 class QuestionEngine:
 
     QUESTIONS = {
-        "primary_complaint": "What is the main health problem you are experiencing?",
-        "duration": "How long have you been experiencing this problem?",
-        "associated_symptoms": "Are you experiencing any other symptoms along with this?",
-        "medical_history": "Do you have any existing medical conditions or relevant medical history?",
-        "medications": "Are you currently taking any medications?",
-        "allergies": "Do you have any known medication or other allergies?"
+        "primary_complaint":
+            "What is your main health problem?",
+
+        "duration":
+            "How long have you been experiencing it?",
+
+        "associated_symptoms":
+            "Any other symptoms? If yes, mention them.",
+
+        "medical_history":
+            "Any existing medical conditions? If yes, mention them.",
+
+        "medications":
+            "Taking any medications? If yes, list them.",
+
+        "allergies":
+            "Any known allergies? If yes, specify them."
     }
 
     NEGATIVE_ANSWERS = {
@@ -38,22 +49,22 @@ class QuestionEngine:
         if not self.validate_answer(field, answer):
             raise ValueError("Invalid answer.")
 
-        if field in [
+        list_fields = [
             "associated_symptoms",
             "medical_history",
             "medications",
             "allergies"
-        ]:
+        ]
 
-            if answer.lower() in self.NEGATIVE_ANSWERS:
-                value = []
+        if field in list_fields and answer.lower() in self.POSITIVE_ANSWERS:
+            return False
 
-            elif answer.lower() in self.POSITIVE_ANSWERS:
-                value = ["Yes - details not specified"]
-
-            else:
-                value = [answer]
-
+        if field in list_fields:
+            value = (
+                []
+                if answer.lower() in self.NEGATIVE_ANSWERS
+                else [answer]
+            )
         else:
             value = answer
 
