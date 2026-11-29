@@ -54,6 +54,31 @@ symptom_map = {
     "bachache": "Backache",
     "menstrual": "Menstrual irregularity",
 }
+symptom_map.update({
+    "pain in knee": "Knee pain",
+    "pain in b/l knee": "Bilateral knee pain",
+    "pain in b/l kneee": "Bilateral knee pain",
+    "pain abdomen": "Abdominal pain",
+    "pain in abdomen": "Abdominal pain",
+    "abdomen pain": "Abdominal pain",
+    "body pain": "Body pain",
+    "pain in back": "Back pain",
+    "low backche": "Lower back pain",
+    "generalised weekness": "Generalized weakness",
+    "weekness": "Weakness",
+    "headach": "Headache",
+    "pin in chest": "Chest pain",
+    "teath": "Teeth complaint",
+    "oral ulcer": "Oral ulcer",
+    "non healing wound": "Non-healing wound",
+    "hypothyroidism": "Hypothyroidism",
+    "hypothyloidism": "Hypothyroidism",
+    "sugar high": "High blood sugar",
+    "t2dm": "Type 2 diabetes",
+    "uti": "Urinary tract infection",
+    "aub": "Abnormal uterine bleeding",
+    "biochemical pregnancy": "Biochemical pregnancy",
+})
 
 # Match longer phrases first
 terms = sorted(symptom_map, key=len, reverse=True)
