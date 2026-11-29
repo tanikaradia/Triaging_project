@@ -1,3 +1,5 @@
+import re
+from difflib import SequenceMatcher
 
 class QuestionEngine:
 
@@ -31,11 +33,26 @@ class QuestionEngine:
         "yes", "yeah", "yep", "yea"
     }
 
+    LIST_FIELDS = {
+        "associated_symptoms",
+        "medical_history",
+        "medications",
+        "allergies"
+    }
+
+    def normalize(self, answer):
+        answer = answer.strip().lower()
+        answer = re.sub(r"[.!?,]+$", "", answer)
+        return answer.strip()
+
     def get_next_question(self, profile):
 
         for field, question in self.QUESTIONS.items():
             if field not in profile.answered_fields:
-                return {"field": field, "question": question}
+                return {
+                    "field": field,
+                    "question": question
+                }
 
         return {"field": None, "question": None}
 
@@ -45,26 +62,21 @@ class QuestionEngine:
             raise ValueError("Invalid question field.")
 
         answer = answer.strip()
+        normalized = self.normalize(answer)
 
         if not self.validate_answer(field, answer):
             raise ValueError("Invalid answer.")
 
-        list_fields = [
-            "associated_symptoms",
-            "medical_history",
-            "medications",
-            "allergies"
-        ]
+        # If patient says yes, ask for specific details.
+        if field in self.LIST_FIELDS:
+            if normalized in self.POSITIVE_ANSWERS:
+                return False
 
-        if field in list_fields and answer.lower() in self.POSITIVE_ANSWERS:
-            return False
+            if normalized in self.NEGATIVE_ANSWERS:
+                value = []
+            else:
+                value = [answer]
 
-        if field in list_fields:
-            value = (
-                []
-                if answer.lower() in self.NEGATIVE_ANSWERS
-                else [answer]
-            )
         else:
             value = answer
 
@@ -73,9 +85,15 @@ class QuestionEngine:
         if field not in profile.answered_fields:
             profile.answered_fields.append(field)
 
+        return True
+
     def validate_answer(self, field, answer):
 
         answer = answer.strip()
+        normalized = self.normalize(answer)
+
+        if field not in self.QUESTIONS:
+            return False
 
         if len(answer) < 2:
             return False
@@ -83,18 +101,41 @@ class QuestionEngine:
         if not any(char.isalpha() for char in answer):
             return False
 
-        if field == "duration":
-            import re
+        # Reject likely misspellings of yes/no.
+        first_word = normalized.split()[0]
 
-            return bool(
-                re.search(
-                    r"\d+\s*(day|days|week|weeks|month|months|year|years)",
-                    answer.lower()
-                )
-                or any(
-                    word in answer.lower()
-                    for word in ["yesterday", "today", "since morning"]
-                )
+        for valid_word in self.POSITIVE_ANSWERS | self.NEGATIVE_ANSWERS:
+            similarity = SequenceMatcher(
+                None, first_word, valid_word
+            ).ratio()
+
+            if (
+                first_word != valid_word
+                and similarity >= 0.80
+            ):
+                return False
+
+        # Duration validation.
+        if field == "duration":
+
+            duration_pattern = (
+                r"\b\d+\s*"
+                r"(day|days|week|weeks|month|months|year|years|"
+                r"hour|hours|minute|minutes)\b"
             )
+
+            if re.search(duration_pattern, normalized):
+                return True
+
+            natural_duration = {
+                "today",
+                "yesterday",
+                "since morning",
+                "since yesterday",
+                "since last night",
+                "since childhood"
+            }
+
+            return normalized in natural_duration
 
         return True
